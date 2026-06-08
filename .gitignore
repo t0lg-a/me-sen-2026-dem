@@ -1,0 +1,10 @@
+# Build output produced by convert.py / CI
+/dist/
+*.zip
+
+# OS / editor cruft
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
