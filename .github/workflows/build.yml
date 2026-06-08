@@ -1,0 +1,65 @@
+name: Build VoteHub Visual
+
+# Converts the authored project under src/ into the folder format the
+# votehub-visuals WordPress plugin expects, using the shared converter
+# action.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Convert project to plugin format
+        id: convert
+        uses: VoteHubUS/votehub-visuals-converter@main
+        with:
+          source: src
+          dest: dist
+          # name defaults to this repository's name
+
+      - name: Setup JS obfuscator
+        run: npm install -g javascript-obfuscator
+
+      - name: Obfuscate JS files
+        run: |
+          find dist -type f -name "*.js" -exec javascript-obfuscator {} \
+            --output {} \
+            --compact true \
+            --control-flow-flattening false \
+            --dead-code-injection false \
+            --string-array true \
+            --string-array-encoding base64 \
+            \;
+
+      - name: Create plugin-ready zip
+        env:
+          PROJECT_NAME: ${{ github.event.repository.name }}
+        run: |
+          cd dist
+          zip -r "../${PROJECT_NAME}.zip" "$PROJECT_NAME"
+
+      - name: Upload converted project
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.repository.name }}
+          path: ${{ steps.convert.outputs.project-dir }}/
+          if-no-files-found: error
+
+      - name: Upload plugin-ready zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ github.event.repository.name }}-zip
+          path: ${{ github.event.repository.name }}.zip
+          if-no-files-found: error
